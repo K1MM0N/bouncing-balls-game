@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Color Chaos — Bouncing Balls</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#60a5fa;--muted:#94a3b8}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;background:linear-gradient(180deg,#071026 0%,#07182a 100%);color:#e6eef8}
+    .wrap{max-width:1100px;margin:28px auto;padding:18px;display:grid;grid-template-columns:1fr 420px;gap:18px}
+    .card{background:rgba(255,255,255,0.03);border-radius:12px;padding:14px;box-shadow:0 6px 18px rgba(2,6,23,0.6);}
+    h1{margin:6px 0 12px;font-size:20px}
+    canvas{width:100%;height:640px;display:block;background:linear-gradient(180deg,#062235,#00121a);border-radius:8px}
+    label{display:block;margin:8px 0 4px;font-size:13px;color:var(--muted)}
+    input[type="number"], input[type="text"], select, button, textarea{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02);color:inherit;font-size:14px}
+    .row{display:flex;gap:8px}
+    .row > *{flex:1}
+    .controls{display:flex;flex-direction:column;gap:10px}
+    .small{font-size:13px;color:var(--muted)}
+    .btn-row{display:flex;gap:8px}
+    button{cursor:pointer;border:none}
+    .pill{display:inline-block;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.03);font-size:13px}
+    .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+    .color-swatch{display:inline-flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.02)}
+    .color-dot{width:18px;height:18px;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,0.6)}
+    footer{margin-top:10px;font-size:12px;color:var(--muted)}
+    .hint{font-size:13px;color:var(--muted)}
+    #togglePanel{position:absolute;top:20px;right:20px;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);cursor:pointer;font-size:13px;}
+  </style>
+</head>
+<body>
+  <div id="togglePanel">Hide Settings</div>
+  <div class="wrap">
+    <div class="card">
+      <h1>Color Chaos — Bouncing Balls</h1>
+      <canvas id="world" width="820" height="640"></canvas>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+        <div class="pill">Balls: <span id="countDisplay">0</span></div>
+        <div class="pill">Speed multiplier: <span id="speedDisplay">1.0</span>x</div>
+      </div>
+    </div>
+
+    <div class="card controls" id="settingsPanel">
+      <label for="spec">Ball specification (format: color:count, color2:count2)</label>
+      <input id="spec" type="text" value="red:5, blue:4, green:6" />
+      <div class="row">
+        <div>
+          <label for="size">Ball radius (px)</label>
+          <input id="size" type="number" value="18" min="4" max="80" />
+        </div>
+        <div>
+          <label for="speed">Initial speed (px/sec)</label>
+          <input id="speed" type="number" value="120" min="10" max="800" />
+        </div>
+      </div>
+
+      <label for="gravity">Gravity (0 for none)</label>
+      <input id="gravity" type="number" value="0" min="0" max="200" />
+
+      <label class="small">Controls</label>
+      <div class="btn-row">
+        <button id="spawnBtn">Spawn</button>
+        <button id="startBtn">Start</button>
+        <button id="pauseBtn">Pause</button>
+        <button id="clearBtn">Clear</button>
+      </div>
+
+      <div class="btn-row">
+        <button id="faster">Faster</button>
+        <button id="slower">Slower</button>
+        <button id="shuffle">Shuffle Velocities</button>
+      </div>
+
+      <label class="small">Gameplay tools</label>
+      <div class="btn-row">
+        <button id="hideCounts">Hide true counts</button>
+        <button id="showCounts">Show true counts</button>
+      </div>
+
+      <div class="legend small" id="legend"></div>
+
+      <div class="hint">Enter color:count pairs, click Spawn, Start to animate, Pause to stop, Show true counts to reveal.</div>
+
+      <footer>Click the top-right button to hide or show this settings panel.</footer>
+    </div>
+  </div>
+
+<script>
+const canvas = document.getElementById('world');
+const ctx = canvas.getContext('2d');
+let balls = [], last=null, running=false, speedMultiplier=1.0;
+function rand(min,max){return Math.random()*(max-min)+min}
+class Ball{constructor(x,y,r,color,vx,vy){this.x=x;this.y=y;this.r=r;this.color=color;this.vx=vx;this.vy=vy;}update(dt,g){this.vy+=g*dt;this.x+=this.vx*dt*speedMultiplier;this.y+=this.vy*dt*speedMultiplier;if(this.x-this.r<0){this.x=this.r;this.vx=Math.abs(this.vx);}if(this.x+this.r>canvas.width){this.x=canvas.width-this.r;this.vx=-Math.abs(this.vx);}if(this.y-this.r<0){this.y=this.r;this.vy=Math.abs(this.vy);}if(this.y+this.r>canvas.height){this.y=canvas.height-this.r;this.vy=-Math.abs(this.vy);}}draw(ctx){ctx.beginPath();ctx.fillStyle=this.color;ctx.arc(this.x,this.y,this.r,0,Math.PI*2);ctx.fill();}}
+function clearCanvas(){ctx.clearRect(0,0,canvas.width,canvas.height);}
+function animate(t){if(!last)last=t;const dt=(t-last)/1000;last=t;if(running){const g=parseFloat(document.getElementById('gravity').value)||0;for(const b of balls)b.update(dt,g);}clearCanvas();for(const b of balls)b.draw(ctx);requestAnimationFrame(animate);}requestAnimationFrame(animate);
+function parseSpec(spec){const parts=spec.split(',').map(s=>s.trim()).filter(Boolean);const out=[];for(const p of parts){const m=p.split(':').map(x=>x.trim());if(m.length===2){const c=m[0];const n=parseInt(m[1])||0;if(n>0)out.push({color:c,count:n});}}return out;}
+function spawnFromSpec(){const specText=document.getElementById('spec').value;const parsed=parseSpec(specText);const r=parseInt(document.getElementById('size').value)||18;const baseSpeed=parseInt(document.getElementById('speed').value)||120;for(const entry of parsed){for(let i=0;i<entry.count;i++){const x=rand(r,canvas.width-r);const y=rand(r,canvas.height-r);const a=rand(0,Math.PI*2);const vx=Math.cos(a)*baseSpeed*rand(0.6,1.2);const vy=Math.sin(a)*baseSpeed*rand(0.6,1.2);balls.push(new Ball(x,y,r,entry.color,vx,vy));}}updateCount();buildLegend();}
+function buildLegend(){const legend=document.getElementById('legend');legend.innerHTML='';const groups={};for(const b of balls)groups[b.color]=(groups[b.color]||0)+1;for(const c in groups){const sw=document.createElement('div');sw.className='color-swatch';const dot=document.createElement('div');dot.className='color-dot';dot.style.background=c;sw.appendChild(dot);const t=document.createElement('div');t.textContent=`${c}: ${groups[c]}`;sw.appendChild(t);legend.appendChild(sw);}}
+function updateCount(){document.getElementById('countDisplay').textContent=balls.length}
+// Buttons
+document.getElementById('spawnBtn').onclick=()=>spawnFromSpec();
+document.getElementById('clearBtn').onclick=()=>{balls=[];updateCount();buildLegend();};
+document.getElementById('startBtn').onclick=()=>{running=true;last=null;};
+document.getElementById('pauseBtn').onclick=()=>{running=false;last=null;};
+document.getElementById('faster').onclick=()=>{speedMultiplier=Math.min(4,speedMultiplier+0.25);document.getElementById('speedDisplay').textContent=speedMultiplier.toFixed(2);};
+document.getElementById('slower').onclick=()=>{speedMultiplier=Math.max(0.1,speedMultiplier-0.25);document.getElementById('speedDisplay').textContent=speedMultiplier.toFixed(2);};
+document.getElementById('shuffle').onclick=()=>{const baseSpeed=parseInt(document.getElementById('speed').value)||120;for(const b of balls){const a=rand(0,Math.PI*2);b.vx=Math.cos(a)*baseSpeed*rand(0.5,1.5);b.vy=Math.sin(a)*baseSpeed*rand(0.5,1.5);}};
+const legendEl=document.getElementById('legend');
+document.getElementById('hideCounts').onclick=()=>legendEl.style.visibility='hidden';
+document.getElementById('showCounts').onclick=()=>legendEl.style.visibility='visible';
+// Toggle settings panel
+const panel=document.getElementById('settingsPanel');const toggleBtn=document.getElementById('togglePanel');let hidden=false;
+toggleBtn.onclick=()=>{hidden=!hidden;if(hidden){panel.style.display='none';toggleBtn.textContent='Show Settings';}else{panel.style.display='flex';toggleBtn.textContent='Hide Settings';}};
+function resizeCanvas(){canvas.width=820;canvas.height=640;canvas.style.width=Math.min(canvas.parentElement.clientWidth,820)+'px';}window.onresize=resizeCanvas;resizeCanvas();buildLegend();
+</script>
+</body>
+</html>
